@@ -1,3 +1,4 @@
+
 def calculate_study_duration(start_minutes, end_minutes):
     return end_minutes - start_minutes
 
@@ -10,11 +11,33 @@ def test_calculate_study_duration():
 
 def test_register_user(client):
     response = client.post( "/register",
-                           json={"username": "mosi",
-                            "email": "mosi_test@example.com",
-                              "password": "mosi123"} )
-    
+
+                           json={"username": "niki",
+                            "email": "niki_test@example.com",
+                              "password": "niki123"} )
+
+
     assert response.status_code == 200
+    user = response.json()
+    assert isinstance(user,dict)
+    assert "id" in user
+    assert "username" in user
+    assert "email" in user
+    assert "role" in user
+    assert "created_at" in user
+    assert "last_activity_at" in user
+
+
+    assert isinstance(user["id"],int)
+    assert isinstance(user["username"],str)
+    assert isinstance(user["email"],str)
+    assert isinstance(user["role"],str)
+    assert isinstance(user["created_at"],str)
+    assert isinstance(user["last_activity_at"],str) or user["last_activity_at"] is None
+
+
+
+
 
 def test_login_user(client):
     response = client.post( "/login",
@@ -35,8 +58,8 @@ def test_create_course(client):
         headers = {"Authorization": f"Bearer {token}"}
 
         response = client.post( "/courses",
-                            json={"title": "Test Course2",
-                                  "description": "Test Description2",
+                            json={"title": "Test Course4",
+                                  "description": "Test Description4",
                                   "level": "basic"},
                             headers=headers)
     
@@ -63,13 +86,27 @@ def test_update_course(client):
     token = response.json()['access_token']
     headers = {"Authorization": f"Bearer {token}"}
 
-    response = client.patch("/courses/1/course",
-                            json={"title": "Test Course",
-                                  "description": "Test Description",
-                                  "level": "basic"},
-                            headers=headers)
-    
+    response = client.patch("/courses/3/course",
+                            json={"title": "updated Course",
+                                  "description": None,
+                                  "level": "intermediate"},headers=headers)
+
     assert response.status_code == 200
+    course = response.json()
+    assert isinstance(course,dict)
+    assert "title" in course
+    assert "description" in course
+    assert "level" in course
+    assert "id" in course
+    assert "created_at" in course
+    assert isinstance(course["title"],str)
+    assert isinstance(course["description"],str) or course["description"] is None
+    assert isinstance(course["level"],str)
+    assert isinstance(course["id"],int)
+    assert isinstance(course["created_at"],str)
+    assert course["title"] == "updated Course"
+    assert course["description"] is None
+    assert course["level"] == "intermediate"
 
 
 
@@ -82,8 +119,19 @@ def test_delete_course(client):
     headers = {"Authorization": f"Bearer {token}"}
 
     response = client.delete("/courses/1",headers=headers )
-    
+
     assert response.status_code == 200
+    dictionary = response.json()
+    assert isinstance(dictionary,dict)
+    assert "message" in dictionary
+    assert isinstance(dictionary["message"],str)
+    assert dictionary["message"] == "Course deleted"
+
+
+
+
+
+
 
 
 def test_assigning_a_lesson_to_course(client):
@@ -195,4 +243,45 @@ def test_admin_assign_profile_to_user(client):
     assert response.status_code == 200
 
 
+
+def test_admin_get_users(client):
+    response = client.post("/login",
+                           data = { "username": "admin_test","password": "testpassword123" })
+    assert response.status_code == 200
+    token = response.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    response = client.get("/users",headers=headers )
+    assert response.status_code == 200
+    users = response.json()
+    assert isinstance(users,list)
+    for user in users:
+        assert isinstance(user,dict)
+        assert "id" in user
+        assert "username" in user
+        assert "email" in user
+        assert "role" in user
+        assert "created_at" in user
+        assert "last_activity_at" in user
+        assert isinstance(user["id"],int)
+        assert isinstance(user["username"],str)
+        assert isinstance(user['email'],str)
+        assert isinstance(user["role"],str)
+        assert isinstance(user["created_at"],str)
+        assert isinstance(user["last_activity_at"],str) or user["last_activity_at"] is None
+
+#without authorization header
+def test_admin_get_all_users_unauthenticated(client):
+    response = client.get("/users")
+
+    assert response.status_code == 401
+
+#ordinary user calls the endpoint that depends on get_current_admin
+def test_admin_get_all_users_ordinary_user(client):
+    response = client.post("/login",
+                           data = { "username": "niki","password": "niki123"})
+    assert response.status_code == 200
+    token = response.json()["access_token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    response = client.get("/users",headers=headers )
+    assert response.status_code == 403
 

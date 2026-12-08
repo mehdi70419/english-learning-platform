@@ -16,9 +16,13 @@ from dotenv import load_dotenv
 config = context.config
 
 load_dotenv()
-db_url = os.getenv("db_url")
+if os.getenv("RUNNING_IN_DOCKER") == "true":
+    db_url = os.getenv("DOCKER_DB_URL")
+else:
+    db_url = os.getenv("db_url")
 if not db_url:
-    raise RuntimeError("db_url is not configured")
+    raise RuntimeError("Database URL is not configured")
+
 config.set_main_option("sqlalchemy.url", db_url.replace("%", "%%"))
 
 
