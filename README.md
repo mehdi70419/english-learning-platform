@@ -1,4 +1,3 @@
-
 # English Learning Platform – FastAPI Backend
 
 ## Project Overview
@@ -20,6 +19,8 @@ This is an independently developed personal project.
 - PyJWT
 - APScheduler
 - Pytest
+- Docker
+- Docker Compose
 
 ## Main Features
 
@@ -34,7 +35,7 @@ This is an independently developed personal project.
 - Discussion sessions, topic assignment, registration and voting.
 - Automatic discussion-topic winner selection using APScheduler.
 
-## Project Setup
+## Project Setup (Local Development)
 
 ### 1. Create and activate a virtual environment
 
@@ -60,20 +61,26 @@ Copy-Item .env.example .env
 Open `.env` and configure your own:
 
 - Development database URL.
+- Docker database URL (DOCKER_DB_URL).
+- PostgreSQL database name, username, and password.
 - Test database URL.
 - JWT secret key.
 - JWT signing algorithm.
 
 Never publish your actual `.env` file.
 
+
 ### 4. Configure PostgreSQL
 
-Install PostgreSQL and create two databases:
+For local development and automated testing, create two databases:
 
 - `learning_english` (development database)
 - `english_learning_platform_test` (test database)
 
-Configure both database URLs in your local `.env` file.
+The Docker Compose configuration creates and initializes its own PostgreSQL database using the environment variables in `.env`.
+
+Configure the corresponding database URLs in your `.env` file.
+
 
 ### 5. Run database migrations
 
@@ -105,8 +112,63 @@ python -m pytest -v -s
 
 **Testing status:** Automated tests are currently being developed and expanded. Some tests may depend on existing test database records. Test-data isolation and reproducibility are still being improved.
 
+## Docker & Docker Compose
+
+The application can also run in containers using Docker and Docker Compose.
+
+The Docker setup includes:
+
+- A Docker image for the FastAPI application.
+- A separate PostgreSQL container.
+- Docker Compose for managing the application and database services.
+- Environment-based configuration.
+- Persistent PostgreSQL storage using Docker volumes.
+- Database migrations executed inside the API container using Alembic.
+
+### Running with Docker Compose
+
+Make sure Docker Desktop is installed and running.
+
+Configure the required Docker environment variables in your `.env` file, including the Docker database URL and PostgreSQL credentials.
+
+Build the application image and start the services:
+
+```powershell
+docker compose up --build -d
+```
+
+Apply database migrations:
+
+```powershell
+docker compose exec api alembic upgrade head
+```
+
+The interactive API documentation is available at:
+
+http://localhost:8000/docs
+
+To stop the containers:
+
+```powershell
+docker compose down
+```
+
 ## Project Status
 
-The application is under active development.
+The core backend functionality has been implemented, and the application can run both locally and in a Docker Compose environment.
 
-Automated testing, deployment, and additional improvements are ongoing.
+**Completed:**
+- Core REST API development using FastAPI.
+- PostgreSQL database integration with SQLAlchemy 2.0.
+- Database schema management using Alembic.
+- JWT authentication and role-based authorization.
+- Automated testing with Pytest (ongoing expansion).
+- Docker containerization of the FastAPI application.
+- Docker Compose configuration for running FastAPI and PostgreSQL as separate services.
+- Persistent PostgreSQL storage using Docker volumes.
+
+**Next Steps:**
+- Improve project structure and modularity.
+- Improve test isolation and reproducibility.
+- Deploy the application to a remote server.
+- Configure production-ready deployment and HTTPS.
