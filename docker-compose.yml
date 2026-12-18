@@ -11,8 +11,16 @@ services:
     environment:
       RUNNING_IN_DOCKER: "true"
     depends_on:
-      db:
-        condition: service_healthy
+       db:
+          condition: service_healthy
+
+
+  ai:
+    build:
+      context: ./ai_integration_practice
+    container_name: ai_ai
+    ports:
+      - "8001:8001"
 
 
   db:

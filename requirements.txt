@@ -14,4 +14,9 @@ PyJWT==2.13.0
 
 # Testing dependencies
 pytest==9.2.0
-httpx2==2.16.0
+
+
+
+
+# ai  integeration
+httpx

@@ -68,6 +68,10 @@ from schedule import start_scheduler, stop_scheduler
 
 from contextlib import asynccontextmanager
 
+from ai_tutor_schema import CreateQuestionAI, PublicQuestionAI
+import httpx
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     start_scheduler()
@@ -79,7 +83,36 @@ async def lifespan(app: FastAPI):
 app=FastAPI(lifespan=lifespan)
 
 
+@app.post("/askAI/question",response_model=PublicQuestionAI)
+async def user_ask_AI(question:CreateQuestionAI,current_user:User=Depends(get_current_user)):
 
+    question_data = question.model_dump()
+
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            response = await client.post("http://ai:8001/ask/question",json=question_data)
+
+        response.raise_for_status()
+
+    except httpx.TimeoutException:
+        raise HTTPException(status_code=504, detail="The AI service took too long to respond")
+
+    except httpx.ConnectError:
+        raise HTTPException(status_code=503,detail="The AI service is currently unavailable")
+
+    except httpx.RequestError:
+        raise HTTPException(status_code=502, detail="An error occurred while communicating with the AI service")
+
+    except httpx.HTTPStatusError:
+        raise HTTPException(status_code=502,detail="The AI service returned an unsuccessful response")
+
+    try:
+       returned_dictionary = response.json()
+
+    except ValueError:
+        raise HTTPException(status_code=502, detail="The AI service returned invalid JSON")
+
+    return returned_dictionary
 
 
 @app.post("/register",response_model=PublicUser)
